@@ -234,8 +234,65 @@ class CategoryItemScreenState extends State<CategoryItemScreen> {
             if (showSubCategoryBar)
               SliverToBoxAdapter(child: subCategoryBar),
           ],
-          SliverToBoxAdapter(child: body),
+          if (!itemsReady)
+            const SliverToBoxAdapter(child: _LoadingPlaceholder())
+          else if (items.isEmpty)
+            SliverToBoxAdapter(child: _EmptyView(message: 'no_category_item_found'.tr))
+          else ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, 16, Dimensions.paddingSizeDefault, 12),
+                child: Center(
+                  child: Text(
+                    'Found ${items.length} results'.tr,
+                    style: robotoBold.copyWith(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, 0, Dimensions.paddingSizeDefault, 24),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 22,
+                  crossAxisSpacing: 16,
+                  childAspectRatio: 0.63,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    return LayoutBuilder(
+                      builder: (ctx, constraints) {
+                        return BellaProductCard(
+                          item: items[index],
+                          width: constraints.maxWidth,
+                        );
+                      },
+                    );
+                  },
+                  childCount: items.length,
+                ),
+              ),
+            ),
+            if (!controller.isSearching && !controller.isLoading && items.length < (controller.pageSize ?? 0))
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Center(
+                    child: OutlinedButton(
+                      onPressed: _loadNextPage,
+                      child: Text('load_more'.tr),
+                    ),
+                  ),
+                ),
+              ),
+          ],
           SliverToBoxAdapter(child: paginationLoader),
+          const SliverToBoxAdapter(child: SizedBox(height: 60)),
         ],
       ),
     );

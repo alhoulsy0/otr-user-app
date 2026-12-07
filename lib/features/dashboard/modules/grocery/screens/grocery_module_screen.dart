@@ -24,6 +24,7 @@ import 'package:sixam_mart/features/brands/widgets/brand_section_widget.dart';
 import 'package:sixam_mart/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart/features/reels/controllers/reels_controller.dart';
 import 'package:sixam_mart/features/reels/widgets/reels_section_widget.dart';
+import 'package:sixam_mart/helper/auth_helper.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 class GroceryModuleScreen extends StatefulWidget {
@@ -49,13 +50,17 @@ class _GroceryModuleScreenState extends State<GroceryModuleScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Get.find<OrderController>().getLastOrders(isHome: false);
+      if (AuthHelper.isLoggedIn()) {
+        Get.find<OrderController>().getLastOrders(isHome: false);
+        Get.find<CartController>().getCartDataOnline();
+      } else if (AuthHelper.isGuestLoggedIn()) {
+        Get.find<CartController>().getCartDataOnline();
+      }
       Get.find<HomeController>().getTopOffer(notify: false);
       Get.find<ItemController>().getPopularItemList(offset: '1');
       Get.find<ItemController>().getReviewedItemList(offset: '1');
       Get.find<ItemController>().getDiscountedItemList(offset: '1');
       Get.find<BrandsController>().getBrandList();
-      Get.find<CartController>().getCartDataOnline();
     });
   }
 
