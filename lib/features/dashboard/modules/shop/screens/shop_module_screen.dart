@@ -98,7 +98,9 @@ class _ShopModuleScreenState extends State<ShopModuleScreen> {
 
       // Section: flash sale
       GetBuilder<FlashSaleController>(builder: (controller) {
-        final visible = controller.flashSaleModel == null || (controller.flashSaleModel!.activeProducts?.isNotEmpty ?? false);
+        final visible = controller.flashSaleModel != null &&
+            (controller.flashSaleModel!.activeProducts?.isNotEmpty ?? false) &&
+            (controller.duration?.inSeconds ?? 0) > 0;
         return _conditionalSection(visible: visible, slivers: [
           sliverGepY(value: Dimensions.paddingSizeLarge),
           const SliverToBoxAdapter(child: ShopFlashSaleHeaderWidget()),

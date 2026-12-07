@@ -61,18 +61,36 @@ class FlashSaleController extends GetxController implements GetxService {
   }
 
   void _prepareFlashModel(FlashSaleModel? flashSaleModel) {
-    if (flashSaleModel != null) {
-      _flashSaleModel = flashSaleModel;
-      if(_flashSaleModel?.endDate != null) {
-        DateTime endTime = DateFormat('yyyy-MM-ddTHH:mm:ss.SSS').parse(_flashSaleModel!.endDate!, true).toLocal();
-        _duration = endTime.difference(DateTime.now());
-        _timer?.cancel();
-        _timer = null;
+    _timer?.cancel();
+    _timer = null;
+    if (flashSaleModel != null &&
+        flashSaleModel.id != null &&
+        (flashSaleModel.activeProducts?.isNotEmpty ?? false) &&
+        flashSaleModel.endDate != null) {
+      DateTime endTime = DateFormat('yyyy-MM-ddTHH:mm:ss.SSS').parse(flashSaleModel.endDate!, true).toLocal();
+      Duration remaining = endTime.difference(DateTime.now());
+      if (remaining > Duration.zero) {
+        _flashSaleModel = flashSaleModel;
+        _duration = remaining;
         _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+          if (_duration == null || _duration!.inSeconds <= 1) {
+            _timer?.cancel();
+            _timer = null;
+            _duration = Duration.zero;
+            _flashSaleModel = FlashSaleModel(activeProducts: []);
+            update();
+            return;
+          }
           _duration = _duration! - const Duration(seconds: 1);
           update();
         });
+      } else {
+        _flashSaleModel = FlashSaleModel(activeProducts: []);
+        _duration = Duration.zero;
       }
+    } else if (flashSaleModel != null) {
+      _flashSaleModel = FlashSaleModel(activeProducts: []);
+      _duration = Duration.zero;
     }
     update();
   }

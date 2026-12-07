@@ -31,14 +31,19 @@ class _FlashSaleViewWidgetState extends State<FlashSaleViewWidget> {
       int stock = 0;
       int remaining = 0;
       int sold = 0;
-      if(flashSaleController.flashSaleModel != null && flashSaleController.flashSaleModel!.activeProducts != null) {
-        int index = flashSaleController.flashSaleModel!.activeProducts!.length > 1 ? flashSaleController.pageIndex : 0;
-        item = flashSaleController.flashSaleModel!.activeProducts![index].item;
-        stock = flashSaleController.flashSaleModel!.activeProducts![index].stock!;
-        sold = flashSaleController.flashSaleModel!.activeProducts![index].sold!;
-        remaining = stock - sold;
+      final activeProducts = flashSaleController.flashSaleModel?.activeProducts;
+      if (flashSaleController.flashSaleModel == null ||
+          activeProducts == null ||
+          activeProducts.isEmpty ||
+          (flashSaleController.duration?.inSeconds ?? 0) <= 0) {
+        return const SizedBox();
       }
-      return flashSaleController.flashSaleModel != null ? flashSaleController.flashSaleModel!.activeProducts != null && flashSaleController.duration!.inSeconds > 1 ?  Container(
+      int index = activeProducts.length > 1 ? flashSaleController.pageIndex.clamp(0, activeProducts.length - 1) : 0;
+      item = activeProducts[index].item;
+      stock = activeProducts[index].stock!;
+      sold = activeProducts[index].sold!;
+      remaining = stock - sold;
+      return Container(
         width: Get.width,
         margin: const EdgeInsets.all(Dimensions.paddingSizeDefault),
         decoration: BoxDecoration(
@@ -141,7 +146,7 @@ class _FlashSaleViewWidgetState extends State<FlashSaleViewWidget> {
           const SizedBox(height: Dimensions.paddingSizeDefault),
           ],
         ),
-      ) : const SizedBox() : const FlashSaleShimmerView();
+      );
     });
   }
 }

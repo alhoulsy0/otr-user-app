@@ -8,6 +8,7 @@ import 'package:sixam_mart/features/category/controllers/category_controller.dar
 import 'package:sixam_mart/features/category/domain/models/category_model.dart';
 import 'package:sixam_mart/features/category/screens/category_item_screen.dart';
 import 'package:sixam_mart/features/favourite/controllers/favourite_controller.dart';
+import 'package:sixam_mart/features/flash_sale/controllers/flash_sale_controller.dart';
 import 'package:sixam_mart/features/onboard/screens/onboarding_new_screen.dart';
 import 'package:sixam_mart/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart/features/reels/screens/reels_screen.dart';
@@ -197,16 +198,27 @@ class BellaMenuDrawer extends StatelessWidget {
                     ),
                     _buildDivider(),
 
-                    // 6. 🔥 Flash Sale
-                    _buildMenuItem(
-                      icon: CupertinoIcons.bolt_fill,
-                      title: 'Flash Sale 🔥'.tr,
-                      onTap: () {
-                        Get.back();
-                        Get.toNamed(RouteHelper.getFlashSaleDetailsScreen(1));
-                      },
-                    ),
-                    _buildDivider(),
+                    // 6. 🔥 Flash Sale (only when an active flash sale exists)
+                    GetBuilder<FlashSaleController>(builder: (flashSaleController) {
+                      final activeProducts = flashSaleController.flashSaleModel?.activeProducts;
+                      final bool hasActiveFlashSale = activeProducts != null &&
+                          activeProducts.isNotEmpty &&
+                          (flashSaleController.duration?.inSeconds ?? 0) > 0;
+                      if (!hasActiveFlashSale) return const SizedBox.shrink();
+                      return Column(
+                        children: [
+                          _buildMenuItem(
+                            icon: CupertinoIcons.bolt_fill,
+                            title: 'Flash Sale 🔥'.tr,
+                            onTap: () {
+                              Get.back();
+                              Get.toNamed(RouteHelper.getFlashSaleDetailsScreen(activeProducts.first.flashSaleId ?? 1));
+                            },
+                          ),
+                          _buildDivider(),
+                        ],
+                      );
+                    }),
 
                     // 7. 🛍️ All Categories
                     _buildMenuItem(

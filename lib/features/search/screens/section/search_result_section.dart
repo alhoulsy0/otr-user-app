@@ -371,29 +371,49 @@ class SearchResultSectionState extends State<SearchResultSection> {
               if (hasItemResults)
                 SizedBox(
                   height: _foodCardRowHeight(context),
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    primary: false,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeDefault,
-                    ),
-                    itemCount: isServiceModule ? services.length : items.length,
-                    separatorBuilder: (_, _) =>
-                        Gaps.horizontalGapOf(Dimensions.paddingSizeSmall),
-                    itemBuilder: (BuildContext context, int index) {
-                      if (isServiceModule) {
-                        final Service service = services[index];
-                        return ServiceItemCard(
-                          service: service,
-                          width: _kFoodCardWidth,
-                          onTap: () => Get.toNamed(RouteHelper.getServiceDetailsRoute(
-                            id: service.id ?? 0, slug: service.slug ?? '',
-                          )),
-                          onFavourite: () => Get.find<ServiceController>().toggleFavourite(service),
-                        );
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (ScrollNotification notification) {
+                      if (notification.metrics.pixels >= notification.metrics.maxScrollExtent - 200) {
+                        if (isServiceModule) {
+                          sc.paginateSearchServices(widget.searchText);
+                        } else {
+                          sc.paginateSearchItems(widget.searchText);
+                        }
                       }
-                      return FoodItemCard(data: items[index], width: _kFoodCardWidth, index: index);
+                      return false;
                     },
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      primary: false,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Dimensions.paddingSizeDefault,
+                      ),
+                      itemCount: (isServiceModule ? services.length : items.length) +
+                          ((isServiceModule ? sc.isSearchServicePaginating : sc.isSearchItemPaginating) ? 1 : 0),
+                      separatorBuilder: (_, _) =>
+                          Gaps.horizontalGapOf(Dimensions.paddingSizeSmall),
+                      itemBuilder: (BuildContext context, int index) {
+                        final int listLen = isServiceModule ? services.length : items.length;
+                        if (index >= listLen) {
+                          return const SizedBox(
+                            width: 48,
+                            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                          );
+                        }
+                        if (isServiceModule) {
+                          final Service service = services[index];
+                          return ServiceItemCard(
+                            service: service,
+                            width: _kFoodCardWidth,
+                            onTap: () => Get.toNamed(RouteHelper.getServiceDetailsRoute(
+                              id: service.id ?? 0, slug: service.slug ?? '',
+                            )),
+                            onFavourite: () => Get.find<ServiceController>().toggleFavourite(service),
+                          );
+                        }
+                        return FoodItemCard(data: items[index], width: _kFoodCardWidth, index: index);
+                      },
+                    ),
                   ),
                 )
               else

@@ -176,7 +176,9 @@ class _GroceryModuleScreenState extends State<GroceryModuleScreen> {
 
         // Flash Sale Section (Directly after Luxury section)
         GetBuilder<FlashSaleController>(builder: (controller) {
-          final visible = controller.flashSaleModel == null || (controller.flashSaleModel!.activeProducts?.isNotEmpty ?? false);
+          final visible = controller.flashSaleModel != null &&
+              (controller.flashSaleModel!.activeProducts?.isNotEmpty ?? false) &&
+              (controller.duration?.inSeconds ?? 0) > 0;
           return _conditionalSection(visible: visible, slivers: [
             const SliverToBoxAdapter(child: FlashSaleViewWidget()),
             const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),

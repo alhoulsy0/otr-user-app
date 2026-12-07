@@ -164,25 +164,37 @@ class BottomButton extends StatelessWidget {
         onPressed: () async {
           Get.find<LocationController>().checkPermission(() async {
             Get.dialog(const CustomLoaderWidget(), barrierDismissible: false);
-            AddressModel address = await Get.find<LocationController>().getCurrentLocation(true);
-            ZoneResponseModel response = await Get.find<LocationController>().getZone(address.latitude, address.longitude, false);
-            if(response.isSuccess) {
-              Get.find<LocationController>().saveAddressAndNavigate(
-                address, fromSignUp, route, route != null, ResponsiveHelper.isDesktop(Get.context),
-              );
-            }else {
-              Get.back();
-              if(ResponsiveHelper.isDesktop(Get.context)) {
-                showGeneralDialog(context: Get.context!, pageBuilder: (_,_,_) {
-                  return SizedBox(
-                      height: 300, width: 300,
-                      child: PickMapScreen(fromSignUp: fromSignUp, canRoute: route != null, fromAddAddress: false, route: route ?? RouteHelper.accessLocation)
-                  );
-                });
+            try {
+              AddressModel address = await Get.find<LocationController>()
+                  .getCurrentLocation(true)
+                  .timeout(const Duration(seconds: 12));
+              ZoneResponseModel response = await Get.find<LocationController>()
+                  .getZone(address.latitude, address.longitude, false)
+                  .timeout(const Duration(seconds: 10));
+              if(response.isSuccess) {
+                Get.find<LocationController>().saveAddressAndNavigate(
+                  address, fromSignUp, route, route != null, ResponsiveHelper.isDesktop(Get.context),
+                );
               }else {
-                Get.toNamed(RouteHelper.getPickMapRoute(route ?? RouteHelper.accessLocation, route != null));
-                showCustomSnackBar('service_not_available_in_current_location'.tr);
+                if (Get.isDialogOpen ?? false) Get.back();
+                if(ResponsiveHelper.isDesktop(Get.context)) {
+                  showGeneralDialog(context: Get.context!, pageBuilder: (_,_,_) {
+                    return SizedBox(
+                        height: 300, width: 300,
+                        child: PickMapScreen(fromSignUp: fromSignUp, canRoute: route != null, fromAddAddress: false, route: route ?? RouteHelper.accessLocation)
+                    );
+                  });
+                }else {
+                  Get.toNamed(RouteHelper.getPickMapRoute(route ?? RouteHelper.accessLocation, route != null));
+                  showCustomSnackBar('service_not_available_in_current_location'.tr);
+                }
               }
+            } catch (_) {
+              if (Get.isDialogOpen ?? false) Get.back();
+              Get.toNamed(RouteHelper.getPickMapRoute(
+                route ?? (fromSignUp ? RouteHelper.signUp : RouteHelper.accessLocation),
+                route != null,
+              ));
             }
           });
         },

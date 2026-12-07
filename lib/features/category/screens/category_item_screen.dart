@@ -33,7 +33,6 @@ class CategoryItemScreenState extends State<CategoryItemScreen> {
     super.initState();
     final CategoryController controller = Get.find<CategoryController>();
     controller.getSubCategoryList(widget.categoryID);
-    controller.getCategoryItemList(widget.categoryID, 1, controller.type, false);
     _scrollController.addListener(_onScroll);
   }
 
@@ -63,9 +62,13 @@ class CategoryItemScreenState extends State<CategoryItemScreen> {
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    if (_scrollController.position.pixels < _scrollController.position.maxScrollExtent - 100) return;
+    if (_scrollController.position.pixels < _scrollController.position.maxScrollExtent - 300) return;
+    _loadNextPage();
+  }
+
+  void _loadNextPage() {
     final CategoryController controller = Get.find<CategoryController>();
-    if (controller.isLoading) return;
+    if (controller.isLoading || controller.isSearching) return;
 
     if (controller.categoryItemList == null) return;
     final int pageSize = ((controller.pageSize ?? 0) / 10).ceil();
@@ -149,7 +152,9 @@ class CategoryItemScreenState extends State<CategoryItemScreen> {
             child: ResponsiveHelper.isDesktop(context)
                 ? Center(child: SizedBox(
                     width: Dimensions.webMaxWidth,
-                    child: SingleChildScrollView(child: FooterView(child: _buildContent(
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      child: FooterView(child: _buildContent(
                       context: context,
                       controller: catController,
                       items: items, stores: stores,
@@ -295,6 +300,16 @@ class CategoryItemScreenState extends State<CategoryItemScreen> {
               );
             },
           ),
+          if (!controller.isSearching && !controller.isLoading && items.length < (controller.pageSize ?? 0))
+            Padding(
+              padding: const EdgeInsets.only(top: 20),
+              child: Center(
+                child: OutlinedButton(
+                  onPressed: _loadNextPage,
+                  child: Text('load_more'.tr),
+                ),
+              ),
+            ),
         ],
       ),
     );
