@@ -202,9 +202,13 @@ class AuthController extends GetxController implements GetxService {
   }
 
   Future<void> socialLogout() async {
-    final GoogleSignIn googleSignIn = GoogleSignIn.instance;
-    googleSignIn.disconnect();
-    await FacebookAuth.instance.logOut();
+    try {
+      final GoogleSignIn googleSignIn = GoogleSignIn.instance;
+      await googleSignIn.disconnect().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    try {
+      await FacebookAuth.instance.logOut().timeout(const Duration(seconds: 2));
+    } catch (_) {}
   }
 
   Future<bool> clearSharedAddress() async {

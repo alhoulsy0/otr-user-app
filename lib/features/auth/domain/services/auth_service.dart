@@ -41,9 +41,10 @@ class AuthService implements AuthServiceInterface{
 
   Future<void> _updateHeaderFunctionality(AuthResponseModel authResponse, {bool alreadyInApp = false}) async {
     if(authResponse.isEmailVerified! && authResponse.isPhoneVerified! && authResponse.isPersonalInfo! && authResponse.token != null && authResponse.isExistUser == null) {
-      authRepositoryInterface.saveUserToken(authResponse.token??'', alreadyInApp: alreadyInApp);
-      await authRepositoryInterface.updateToken();
+      await authRepositoryInterface.saveUserToken(authResponse.token??'', alreadyInApp: alreadyInApp);
       await authRepositoryInterface.clearSharedPrefGuestId();
+      // Sync FCM token & topics in background so login/registration never hangs on iOS APNs/FCM
+      authRepositoryInterface.updateToken().catchError((_) => const Response());
     }
   }
 

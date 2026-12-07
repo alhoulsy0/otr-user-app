@@ -581,11 +581,20 @@ class LocationController extends GetxController implements GetxService {
         Get.toNamed(RouteHelper.getPickMapRoute(page, false));
       } else if(await _locationCheck()) {
         Get.dialog(const CustomLoaderWidget(), barrierDismissible: false);
-        await Get.find<LocationController>().getCurrentLocation(false).then((value) {
+        try {
+          final value = await Get.find<LocationController>()
+              .getCurrentLocation(false)
+              .timeout(const Duration(seconds: 10));
           if (value.latitude != null) {
             _onPickAddressButtonPressed(Get.find<LocationController>(), page);
+          } else {
+            if (Get.isDialogOpen ?? false) Get.back();
+            Get.toNamed(RouteHelper.getPickMapRoute(page, false));
           }
-        });
+        } catch (_) {
+          if (Get.isDialogOpen ?? false) Get.back();
+          Get.toNamed(RouteHelper.getPickMapRoute(page, false));
+        }
       } else {
         Get.toNamed(RouteHelper.getPickMapRoute(page, false));
       }
@@ -610,7 +619,8 @@ class LocationController extends GetxController implements GetxService {
       );
       locationController.saveAddressAndNavigate(address, false, page, false, ResponsiveHelper.isDesktop(Get.context));
     } else {
-      showCustomSnackBar('pick_an_address'.tr);
+      if (Get.isDialogOpen ?? false) Get.back();
+      Get.toNamed(RouteHelper.getPickMapRoute(page, false));
     }
   }
 

@@ -144,23 +144,27 @@ class AuthRepository implements AuthRepositoryInterface{
     String? deviceToken;
     if(notificationDeviceToken.isEmpty){
       if (GetPlatform.isIOS && !GetPlatform.isWeb) {
-        FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
-        NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(
-          alert: true, announcement: false, badge: true, carPlay: false,
-          criticalAlert: false, provisional: false, sound: true,
-        );
-        if(settings.authorizationStatus == AuthorizationStatus.authorized) {
-          deviceToken = await saveDeviceToken();
+        try {
+          FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
+          NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(
+            alert: true, announcement: false, badge: true, carPlay: false,
+            criticalAlert: false, provisional: false, sound: true,
+          ).timeout(const Duration(seconds: 4));
+          if(settings.authorizationStatus == AuthorizationStatus.authorized) {
+            deviceToken = await saveDeviceToken();
+          }
+        } catch (e) {
+          debugPrint('FCM iOS permission/token error: $e');
         }
       }else {
         deviceToken = await saveDeviceToken();
       }
       if(!GetPlatform.isWeb) {
         try {
-          await FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
+          await FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic).timeout(const Duration(seconds: 4));
           final userAddress = AddressHelper.getUserAddressFromSharedPref();
           if (userAddress?.zoneId != null) {
-            await FirebaseMessaging.instance.subscribeToTopic('zone_${userAddress!.zoneId}_customer');
+            await FirebaseMessaging.instance.subscribeToTopic('zone_${userAddress!.zoneId}_customer').timeout(const Duration(seconds: 4));
           }
         } catch (e) {
           debugPrint('FCM topic subscription error: $e');
@@ -223,27 +227,35 @@ class AuthRepository implements AuthRepositoryInterface{
   @override
   Future<bool> clearSharedData({bool removeToken = true}) async {
     if(!GetPlatform.isWeb) {
-      FirebaseMessaging.instance.unsubscribeFromTopic(AppConstants.topic);
+      FirebaseMessaging.instance.unsubscribeFromTopic(AppConstants.topic).catchError((_) {});
       final userAddress = AddressHelper.getUserAddressFromSharedPref();
       if(userAddress?.zoneId != null) {
-        FirebaseMessaging.instance.unsubscribeFromTopic('zone_${userAddress!.zoneId}_customer');
+        FirebaseMessaging.instance.unsubscribeFromTopic('zone_${userAddress!.zoneId}_customer').catchError((_) {});
       }
       if(removeToken){
-        apiClient.postData(AppConstants.tokenUri, {"_method": "put", "cm_firebase_token": '@'}, handleError: false);
+        apiClient.postData(AppConstants.tokenUri, {"_method": "put", "cm_firebase_token": '@'}, handleError: false).catchError((_) => const Response());
       }
     }
-    sharedPreferences.remove(AppConstants.token);
-    sharedPreferences.remove(AppConstants.guestId);
-    sharedPreferences.setStringList(AppConstants.cartList, []);
+    await sharedPreferences.remove(AppConstants.token);
+    await sharedPreferences.remove(AppConstants.guestId);
+    await sharedPreferences.setStringList(AppConstants.cartList, []);
     apiClient.token = null;
-    await guestLogin();
     if(sharedPreferences.getString(AppConstants.userAddress) != null){
       AddressModel? addressModel = AddressModel.fromJson(jsonDecode(sharedPreferences.getString(AppConstants.userAddress)!));
       apiClient.updateHeader(
-        null, addressModel.zoneIds, null, sharedPreferences.getString(AppConstants.languageCode), null,
+        null, addressModel.zoneIds, null, sharedPreferences.getString(AppConstants.languageCode),
+        apiClient.getHeader()[AppConstants.moduleId],
         addressModel.latitude, addressModel.longitude, addressModel.zoneId,
       );
+    } else {
+      apiClient.updateHeader(
+        null, null, null, sharedPreferences.getString(AppConstants.languageCode),
+        apiClient.getHeader()[AppConstants.moduleId],
+        null, null, null,
+      );
     }
+    // Refresh guest session in background with short timeout so logout is instant
+    guestLogin().timeout(const Duration(seconds: 3)).catchError((_) => ResponseModel(false, ''));
     return true;
   }
 
