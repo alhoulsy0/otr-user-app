@@ -1,5 +1,7 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:sixam_mart/features/banner/controllers/banner_controller.dart';
+import 'package:sixam_mart/features/brands/domain/models/brands_model.dart';
+import 'package:sixam_mart/features/brands/screens/brands_product_screen.dart';
 import 'package:sixam_mart/features/item/controllers/item_controller.dart';
 import 'package:sixam_mart/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart/features/item/domain/models/basic_campaign_model.dart';
@@ -52,7 +54,13 @@ class BannerView extends StatelessWidget {
 
                   return InkWell(
                     onTap: () async {
-                      if(bannerDataList![index] is Item) {
+                      if (bannerDataList == null || index >= bannerDataList.length || bannerDataList[index] == null) {
+                        return;
+                      }
+                      if(bannerDataList[index] is BrandModel) {
+                        BrandModel brand = bannerDataList[index];
+                        Get.to(() => BrandsItemScreen(brandId: brand.id!, brandName: brand.name ?? ''));
+                      }else if(bannerDataList[index] is Item) {
                         Item? item = bannerDataList[index];
                         Get.find<ItemController>().navigateToItemPage(item, context);
                       }else if(bannerDataList[index] is Store) {
@@ -72,7 +80,7 @@ class BannerView extends StatelessWidget {
                       }else if(bannerDataList[index] is BasicCampaignModel) {
                         BasicCampaignModel campaign = bannerDataList[index];
                         Get.toNamed(RouteHelper.getBasicCampaignRoute(campaign));
-                      }else {
+                      }else if(bannerDataList[index] is String && (bannerDataList[index] as String).isNotEmpty) {
                         String url = bannerDataList[index];
                         if (await canLaunchUrlString(url)) {
                           await launchUrlString(url, mode: LaunchMode.externalApplication);

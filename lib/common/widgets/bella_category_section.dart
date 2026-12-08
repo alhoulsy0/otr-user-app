@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
 import 'package:sixam_mart/common/widgets/bouncy_tap.dart';
 import 'package:sixam_mart/common/widgets/bella_product_card.dart';
+import 'package:sixam_mart/common/widgets/custom_image.dart';
 import 'package:sixam_mart/features/category/controllers/category_controller.dart';
 import 'package:sixam_mart/features/category/domain/models/category_model.dart';
 import 'package:sixam_mart/features/category/domain/services/category_service_interface.dart';
@@ -598,6 +599,7 @@ class _BellaCategorySectionState extends State<BellaCategorySection> {
       categories.add(_CatChip(
         id: cat.id!,
         name: cat.name ?? '',
+        imageUrl: cat.imageFullUrl,
         icon: style.icon,
         tag: style.tag,
         tagColor: style.tagColor,
@@ -694,13 +696,23 @@ class _BellaCategorySectionState extends State<BellaCategorySection> {
                     ],
                   ),
                   child: ClipOval(
-                    child: Center(
-                      child: Icon(
-                        cat.icon ?? Icons.category_rounded,
-                        size: 24,
-                        color: cat.iconColor,
-                      ),
-                    ),
+                    child: (cat.imageUrl != null && cat.imageUrl!.isNotEmpty)
+                        ? Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: CustomImage(
+                              image: cat.imageUrl!,
+                              width: 44,
+                              height: 44,
+                              fit: BoxFit.contain,
+                            ),
+                          )
+                        : Center(
+                            child: Icon(
+                              cat.icon ?? Icons.category_rounded,
+                              size: 24,
+                              color: cat.iconColor,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 5),
@@ -860,6 +872,7 @@ class _BellaCategorySectionState extends State<BellaCategorySection> {
 class _CatChip {
   final int id;
   final String name;
+  final String? imageUrl;
   final IconData? icon;
   final String? tag;
   final Color? tagColor;
@@ -870,6 +883,7 @@ class _CatChip {
   const _CatChip({
     required this.id,
     required this.name,
+    this.imageUrl,
     this.icon,
     this.tag,
     this.tagColor,

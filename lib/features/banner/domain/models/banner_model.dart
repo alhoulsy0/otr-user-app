@@ -1,3 +1,4 @@
+import 'package:sixam_mart/features/brands/domain/models/brands_model.dart';
 import 'package:sixam_mart/features/item/domain/models/basic_campaign_model.dart';
 import 'package:sixam_mart/features/item/domain/models/item_model.dart';
 
@@ -44,6 +45,7 @@ class Banner {
   String? link;
   Store? store;
   Item? item;
+  BrandModel? brand;
 
   Banner({
     this.id,
@@ -53,6 +55,7 @@ class Banner {
     this.link,
     this.store,
     this.item,
+    this.brand,
   });
 
   Banner.fromJson(Map<String, dynamic> json) {
@@ -63,6 +66,7 @@ class Banner {
     link = json['link'];
     store = (json['store'] ?? json['store_new']) != null ? Store.fromJson(json['store'] ?? json['store_new']) : null;
     item = json['item'] != null ? Item.fromJson(json['item']) : null;
+    brand = json['brand'] != null ? BrandModel.fromJson(json['brand']) : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -77,6 +81,9 @@ class Banner {
     }
     if (item != null) {
       data['item'] = item!.toJson();
+    }
+    if (brand != null) {
+      data['brand'] = brand!.toJson();
     }
     return data;
   }

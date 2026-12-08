@@ -59,7 +59,9 @@ class BannerController extends GetxController implements GetxService {
         } else {
           _featuredBannerList!.add(banner.imageFullUrl);
         }
-        if(banner.item != null && moduleIdList.contains(banner.item!.moduleId)) {
+        if(banner.brand != null) {
+          _featuredBannerDataList!.add(banner.brand);
+        }else if(banner.item != null && moduleIdList.contains(banner.item!.moduleId)) {
           _featuredBannerDataList!.add(banner.item);
         }else if(banner.store != null && moduleIdList.contains(banner.store!.moduleId)) {
           _featuredBannerDataList!.add(banner.store);
@@ -116,7 +118,9 @@ class BannerController extends GetxController implements GetxService {
           _bannerImageList!.add(banner.imageFullUrl);
         }
 
-        if(banner.item != null) {
+        if(banner.brand != null) {
+          _bannerDataList!.add(banner.brand);
+        }else if(banner.item != null) {
           _bannerDataList!.add(banner.item);
         }else if(banner.store != null){
           _bannerDataList!.add(banner.store);
@@ -143,7 +147,9 @@ class BannerController extends GetxController implements GetxService {
         }
         for (var banner in bannerModel.banners!) {
           _taxiBannerImageList!.add(banner.imageFullUrl);
-          if(banner.item != null) {
+          if(banner.brand != null) {
+          _bannerDataList!.add(banner.brand);
+        }else if(banner.item != null) {
             _taxiBannerDataList!.add(banner.item);
           }else if(banner.store != null){
             _taxiBannerDataList!.add(banner.store);
